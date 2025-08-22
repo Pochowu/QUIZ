@@ -1,0 +1,1227 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark"> <!-- Ajout de data-theme="dark" par défaut -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quiz Interactif</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons CDN pour les icônes du toggle et des catégories -->
+    <script src="https://unpkg.com/@phosphor-icons/web@2.1.1/dist/phosphor.js"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Variables CSS pour les couleurs */
+        :root { /* Thème sombre par défaut */
+            --bg-primary: #1a202c; /* Fond principal (body) */
+            --bg-secondary: #2d3748; /* Conteneurs secondaires (quiz-container) */
+            --bg-card: #1f2937; /* Fond des cartes/questions */
+            --bg-option-hover: #63b3ed; /* blue-400 */
+            --bg-option-selected: #4299e1; /* blue-500 */
+            --bg-option-correct: #48bb78; /* green-500 */
+            --bg-option-incorrect: #ef4444; /* red-500 */
+            --text-primary: #e2e8f0; /* Texte principal */
+            --text-secondary: #a0aec0; /* Texte secondaire/gris */
+            --text-accent: #63b3ed; /* blue-400, pour les titres accentués, barre de progression */
+            --border-color: #4a5568; /* Bordures générales */
+            --border-option-selected: #3182ce; /* blue-600 */
+            --border-option-correct: #38a169; /* green-600 */
+            --border-option-incorrect: #dc2626; /* red-600 */
+            --button-blue-bg: #4299e1; /* blue-500 */
+            --button-blue-hover-bg: #3182ce; /* blue-600 */
+            --button-green-bg: #48bb78; /* green-500 */
+            --button-green-hover-bg: #38a169; /* green-600 */
+            --button-disabled-bg: #6b7280; /* gray-500 */
+            --button-disabled-text: #a0aec0; /* gray-400 */
+            --shadow-color: rgba(0, 0, 0, 0.5);
+            --shadow-button: 0 4px 10px rgba(0, 0, 0, 0.4);
+            --shadow-button-hover: 0 8px 20px rgba(0, 0, 0, 0.6);
+            --shadow-button-active: inset 0 2px 5px rgba(0, 0, 0, 0.6); /* Effet "enfoncé" */
+        }
+
+        html[data-theme="light"] { /* Thème clair */
+            --bg-primary: #f7fafc; /* Fond principal (body), très clair */
+            --bg-secondary: #e2e8f0; /* Conteneurs secondaires (quiz-container), gris clair */
+            --bg-card: #ffffff; /* Fond des cartes/questions, blanc */
+            --bg-option-hover: #dbeafe; /* blue-100, pour un survol subtil mais visible */
+            --bg-option-selected: #93c5fd; /* blue-300, pour une sélection claire */
+            --bg-option-correct: #48bb78; /* green-500 */
+            --bg-option-incorrect: #ef4444; /* red-500 */
+            --text-primary: #2d3748; /* Texte principal, gris foncé pour une bonne lisibilité */
+            --text-secondary: #4a5568; /* Texte secondaire/gris, un peu plus clair que le primaire */
+            --text-accent: #2563eb; /* blue-700, pour les titres accentués, barre de progression, plus foncé */
+            --border-color: #cbd5e0; /* Bordures générales, gris clair */
+            --border-option-selected: #1d4ed8; /* blue-800 */
+            --border-option-correct: #059669; /* green-700 */
+            --border-option-incorrect: #b91c1c; /* red-700 */
+            --button-blue-bg: #2563eb; /* blue-700 */
+            --button-blue-hover-bg: #1d4ed8; /* blue-800 */
+            --button-green-bg: #059669; /* green-700 */
+            --button-green-hover-bg: #047857; /* green-800 */
+            --button-disabled-bg: #e5e7eb; /* gray-200, meilleur contraste */
+            --button-disabled-text: #9ca3af; /* gray-400, pour le texte désactivé */
+            --shadow-color: rgba(0, 0, 0, 0.2);
+            --shadow-button: 0 4px 10px rgba(0, 0, 0, 0.2);
+            --shadow-button-hover: 0 8px 20px rgba(0, 0, 0, 0.3);
+            --shadow-button-active: inset 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Appliquer les variables aux éléments Tailwind */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 1rem;
+            box-sizing: border-box;
+            overflow-x: hidden;
+            transition: background-color 0.3s ease, color 0.3s ease; /* Transition douce pour le changement de thème */
+        }
+
+        .quiz-container {
+            background-color: var(--bg-secondary);
+            box-shadow: 0 15px 30px var(--shadow-color);
+        }
+
+        .question-section, .category-card, .difficulty-card {
+            background-color: var(--bg-card);
+        }
+
+        .question-text {
+            color: var(--text-primary);
+        }
+
+        .option-button {
+            background-color: var(--border-color); /* Utilise la couleur de bordure gray-700 comme fond par défaut */
+            color: var(--text-primary);
+            border-color: transparent;
+        }
+
+        .option-button:hover {
+            background-color: var(--bg-option-hover);
+            box-shadow: 0 6px 12px var(--shadow-option-hover);
+        }
+
+        .option-button.selected {
+            background-color: var(--bg-option-selected);
+            border-color: var(--border-option-selected);
+            box-shadow: 0 4px 8px var(--shadow-option-selected);
+        }
+
+        .option-button.correct {
+            background-color: var(--bg-option-correct);
+            border-color: var(--border-option-correct);
+            color: var(--text-primary); /* Texte sombre sur fond vert */
+        }
+        .option-button.correct:hover {
+            background-color: var(--bg-option-correct);
+        }
+
+        .option-button.incorrect {
+            background-color: var(--bg-option-incorrect);
+            border-color: var(--border-option-incorrect);
+            color: var(--text-primary); /* Texte sombre sur fond rouge */
+        }
+        .option-button.incorrect:hover {
+            background-color: var(--bg-option-incorrect);
+        }
+
+        .feedback-message.correct { color: var(--bg-option-correct); }
+        .feedback-message.incorrect { color: var(--bg-option-incorrect); }
+
+        /* Styles de boutons partagés */
+        .quiz-button {
+            font-weight: 700; /* bold */
+            padding: 0.75rem 1.75rem; /* py-3 px-8 */
+            border-radius: 9999px; /* rounded-full */
+            font-size: 1.125rem; /* text-lg */
+            box-shadow: var(--shadow-button);
+            transition: all 0.3s ease;
+        }
+
+        .quiz-button:hover {
+            transform: translateY(-3px); /* hover:scale-105 is too much, this is smoother */
+            box-shadow: var(--shadow-button-hover);
+        }
+        .quiz-button:active {
+            transform: translateY(0); /* active:scale-95 */
+            box-shadow: var(--shadow-button-active);
+        }
+        .quiz-button:disabled {
+            background-color: var(--button-disabled-bg);
+            color: var(--button-disabled-text);
+            transform: none;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        /* Boutons spécifiques */
+        #submit-button {
+            background-color: var(--button-blue-bg);
+            color: var(--text-primary);
+        }
+        #submit-button:hover { background-color: var(--button-blue-hover-bg); }
+
+        #select-difficulty-button, #start-quiz-button-final, #restart-quiz-button {
+            background-color: var(--button-green-bg);
+            color: var(--text-primary);
+        }
+        #select-difficulty-button:hover, #start-quiz-button-final:hover, #restart-quiz-button:hover { background-color: var(--button-green-hover-bg); }
+
+
+        .progress-bar-container {
+            background-color: var(--border-color);
+        }
+        .progress-bar {
+            background-color: var(--text-accent);
+        }
+
+        .score-section {
+            background-color: var(--bg-card);
+        }
+        .score-section h2 {
+            color: var(--text-accent);
+        }
+        .score-section p {
+            color: var(--text-primary);
+        }
+        
+        /* Category Selection & Difficulty Selection specific styles */
+        #category-selection-screen, #difficulty-selection-screen {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInSlideUp 0.7s ease-out forwards;
+            padding: 1.5rem;
+        }
+
+        #category-selection-screen.hidden, #difficulty-selection-screen.hidden {
+            display: none;
+        }
+
+        .category-grid, .difficulty-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* Force 2 colonnes sur mobile par défaut */
+            gap: 1.25rem;
+            width: 100%;
+            margin-top: 1rem;
+        }
+        
+        @media (min-width: 640px) { /* Pour les écrans plus larges (taille 'sm' de Tailwind et au-delà) */
+            .category-grid, .difficulty-grid {
+                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); /* Revert à auto-fit pour plus de colonnes sur les grands écrans */
+                max-width: 500px; /* Limite la largeur des grilles sur desktop */
+            }
+        }
+
+        .category-card, .difficulty-card {
+            padding: 1.5rem 1rem;
+            border-radius: 1rem;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 0.75rem;
+            border: 2px solid transparent;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            color: var(--text-primary);
+            text-decoration: none;
+        }
+        .category-card:hover, .difficulty-card:hover {
+            background-color: var(--bg-option-hover);
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.4);
+        }
+        .category-card.selected, .difficulty-card.selected {
+            border-color: var(--text-accent);
+            background-color: var(--bg-option-selected);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.3);
+        }
+        .category-card i, .difficulty-card i {
+            font-size: 2.5rem;
+            color: var(--text-accent);
+        }
+        .category-card p, .difficulty-card p {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        /* Styles généraux */
+        html { scroll-behavior: smooth; }
+        .container { max-width: 1200px; margin-left: auto; margin-right: auto; padding-left: 1rem; padding-right: 1rem; }
+        .quiz-container { border-radius: 1.5rem; padding: 2.5rem; text-align: center; display: flex; flex-direction: column; gap: 1.5rem; position: relative; }
+        .options-grid { display: grid; grid-template-columns: 1fr; gap: 1rem; margin-top: 1rem; }
+        @media (min-width: 640px) { .options-grid { grid-template-columns: repeat(2, 1fr); } }
+
+        /* Animations personnalisées */
+        @keyframes fadeInSlideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes fadeInScale {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 var(--shadow-option-correct); }
+            100% { transform: scale(1.02); box-shadow: 0 0 15px var(--shadow-option-correct); }
+        }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="quiz-container">
+        <h1 class="text-3xl md:text-4xl font-extrabold text-primary mb-6">Quiz Interactif 🧠</h1>
+
+        <!-- Bouton de bascule de thème -->
+        <button id="theme-toggle" class="absolute top-4 right-4 p-2 rounded-full bg-secondary hover:bg-option-hover transition-colors duration-300">
+            <svg id="sun-icon" class="h-6 w-6 text-yellow-400 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h1M3 12H2m15.395 7.605l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+            </svg>
+            <svg id="moon-icon" class="h-6 w-6 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+            </svg>
+        </button>
+
+        <!-- Écran de sélection de la catégorie -->
+        <div id="category-selection-screen">
+            <h2 class="text-2xl md:text-3xl font-bold text-primary mb-4">Choisissez une catégorie de Quiz</h2>
+            <p class="text-secondary mb-6">Sélectionnez le sujet qui vous intéresse le plus.</p>
+            
+            <div id="category-grid" class="category-grid">
+                <!-- Les cartes de catégories seront générées ici par JavaScript -->
+            </div>
+
+            <button id="select-difficulty-button" class="quiz-button mt-6" disabled>
+                Sélectionner la Difficulté
+            </button>
+        </div>
+
+        <!-- Écran de sélection de la difficulté (initialement caché) -->
+        <div id="difficulty-selection-screen" class="hidden">
+            <h2 class="text-2xl md:text-3xl font-bold text-primary mb-4">Choisissez un niveau de difficulté</h2>
+            <p id="difficulty-category-info" class="text-secondary mb-6"></p>
+            
+            <div id="difficulty-grid" class="difficulty-grid">
+                <!-- Les cartes de difficultés seront générées ici par JavaScript -->
+            </div>
+
+            <button id="start-quiz-button-final" class="quiz-button mt-6" disabled>
+                Démarrer le Quiz
+            </button>
+        </div>
+
+        <!-- Écran du quiz principal (initialement caché) -->
+        <div id="quiz-screen" class="hidden">
+            <div id="question-card" class="question-section show">
+                <p id="question-text" class="question-text">Chargement de la question...</p>
+                <div id="options-container" class="options-grid">
+                    <!-- Les options seront générées ici par JavaScript -->
+                </div>
+            </div>
+
+            <div id="feedback-message" class="feedback-message"></div>
+
+            <div class="controls">
+                <p id="question-counter" class="text-sm text-secondary"></p>
+                <button id="submit-button" class="quiz-button" disabled>Valider</button>
+            </div>
+            
+            <div class="progress-bar-container">
+                <div id="progress-bar" class="progress-bar"></div>
+            </div>
+        </div>
+
+        <!-- Écran des résultats (initialement caché) -->
+        <div id="score-screen" class="score-section hidden">
+            <h2>Résultats du Quiz !</h2>
+            <p>Vous avez obtenu <span id="final-score" class="font-bold text-accent">0</span> sur <span id="total-questions-score" class="font-bold text-accent">0</span> bonnes réponses.</p>
+            <button id="restart-quiz-button" class="quiz-button">Retour à la sélection des Quiz</button> 
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const quizContainer = document.querySelector('.quiz-container');
+            const categorySelectionScreen = document.getElementById('category-selection-screen');
+            const categoryGrid = document.getElementById('category-grid');
+            const selectDifficultyButton = document.getElementById('select-difficulty-button'); // Nouveau bouton
+            const difficultySelectionScreen = document.getElementById('difficulty-selection-screen'); // Nouvel écran
+            const difficultyGrid = document.getElementById('difficulty-grid');
+            const difficultyCategoryInfo = document.getElementById('difficulty-category-info');
+            const startQuizButtonFinal = document.getElementById('start-quiz-button-final'); // Nouveau bouton pour lancer le quiz final
+            const quizScreen = document.getElementById('quiz-screen');
+            const scoreScreen = document.getElementById('score-screen');
+            const questionTextElem = document.getElementById('question-text');
+            const optionsContainer = document.getElementById('options-container');
+            const submitButton = document.getElementById('submit-button');
+            const feedbackMessageElem = document.getElementById('feedback-message');
+            const questionCounterElem = document.getElementById('question-counter');
+            const progressBar = document.getElementById('progress-bar');
+            const finalScoreElem = document.getElementById('final-score');
+            const totalQuestionsScoreElem = document.getElementById('total-questions-score');
+            const restartQuizButton = document.getElementById('restart-quiz-button');
+            const questionCard = document.getElementById('question-card');
+            const themeToggle = document.getElementById('theme-toggle');
+            const htmlElement = document.documentElement;
+
+            // Structure des questions pour toutes les catégories et difficultés
+            const allQuestions = {
+                "Développement Web": {
+                    "facile": [
+                        {
+                            question: "Quel langage est principalement utilisé pour structurer le contenu d'une page web ?",
+                            options: ["CSS", "JavaScript", "HTML", "Python"],
+                            answer: "HTML"
+                        },
+                        {
+                            question: "Quel est le rôle principal de CSS ?",
+                            options: ["Définir la structure", "Styliser l'apparence", "Ajouter l'interactivité", "Gérer les bases de données"],
+                            answer: "Styliser l'apparence"
+                        },
+                        {
+                            question: "Quel attribut HTML est utilisé pour inclure un fichier JavaScript externe ?",
+                            options: ["<script src='...'>", "<js file='...'>", "<link js='...'>", "<javascript url='...'>"],
+                            answer: "<script src='...'>"
+                        }
+                    ],
+                    "moyen": [
+                        {
+                            question: "Quelle propriété CSS est utilisée pour rendre un élément flexible ?",
+                            options: ["display: inline-block;", "display: grid;", "display: flex;", "display: block;"],
+                            answer: "display: flex;"
+                        },
+                        {
+                            question: "Quel est le but de 'localStorage' en JavaScript ?",
+                            options: ["Stocker des données sur le serveur", "Stocker des données de manière temporaire côté client", "Stocker des données de manière persistante côté client", "Exécuter des scripts côté serveur"],
+                            answer: "Stocker des données de manière persistante côté client"
+                        },
+                        {
+                            question: "Quel est le port par défaut de HTTP ?",
+                            options: ["8080", "443", "80", "21"],
+                            answer: "80"
+                        }
+                    ],
+                    "difficile": [
+                        {
+                            question: "Quel concept permet à JavaScript de gérer des opérations asynchrones sans bloquer l'exécution ?",
+                            options: ["Les boucles for", "Les Promesses", "Les déclarations if/else", "Les événements DOM"],
+                            answer: "Les Promesses"
+                        },
+                        {
+                            question: "Quel est le principe DRY en développement logiciel ?",
+                            options: ["Do Repeat Yourself", "Don't Repeat Yourself", "Do Reverse Your Code", "Developers Really Yell"],
+                            answer: "Don't Repeat Yourself"
+                        },
+                        {
+                            question: "Qu'est-ce qu'une IIFE en JavaScript ?",
+                            options: ["Immediately Invoked Function Expression", "Incredibly Important Feature Element", "Indexed Interactive File Exchanger", "Initial Interface Function Entry"],
+                            answer: "Immediately Invoked Function Expression"
+                        }
+                    ]
+                },
+                "Science": {
+                    "facile": [
+                        {
+                            question: "Quel est le symbole chimique de l'eau ?",
+                            options: ["O2", "H2O", "CO2", "Nacl"],
+                            answer: "H2O"
+                        },
+                        {
+                            question: "Quelle est la planète la plus proche du soleil ?",
+                            options: ["Mars", "Vénus", "Mercure", "Terre"],
+                            answer: "Mercure"
+                        },
+                        {
+                            question: "Combien d'os y a-t-il dans le corps humain adulte ?",
+                            options: ["100", "206", "300", "500"],
+                            answer: "206"
+                        }
+                    ],
+                    "moyen": [
+                        {
+                            question: "Quel phénomène est responsable de la couleur du ciel ?",
+                            options: ["La réfraction", "La diffraction", "La diffusion de Rayleigh", "L'absorption"],
+                            answer: "La diffusion de Rayleigh"
+                        },
+                        {
+                            question: "Quel scientifique a formulé la théorie de la relativité générale ?",
+                            options: ["Isaac Newton", "Niels Bohr", "Marie Curie", "Albert Einstein"],
+                            answer: "Albert Einstein"
+                        },
+                        {
+                            question: "Quelle est la plus grande lune de Saturne ?",
+                            options: ["Io", "Europe", "Titan", "Ganymède"],
+                            answer: "Titan"
+                        }
+                    ],
+                    "difficile": [
+                        {
+                            question: "Qu'est-ce que le boson de Higgs ?",
+                            options: ["Une particule de lumière", "Une particule responsable de la masse", "Un type de trou noir", "Une étoile à neutrons"],
+                            answer: "Une particule responsable de la masse"
+                        },
+                        {
+                            question: "Quel est le nom du processus par lequel les plantes convertissent la lumière en énergie ?",
+                            options: ["La respiration", "La fermentation", "La photosynthèse", "La digestion"],
+                            answer: "La photosynthèse"
+                        },
+                        {
+                            question: "Quelle est la formule chimique de l'acide sulfurique ?",
+                            options: ["HCl", "HNO3", "H2SO4", "CH3COOH"],
+                            answer: "H2SO4"
+                        }
+                    ]
+                },
+                "Histoire": {
+                    "facile": [
+                        {
+                            question: "En quelle année la Révolution Française a-t-elle commencé ?",
+                            options: ["1776", "1789", "1804", "1815"],
+                            answer: "1789"
+                        },
+                        {
+                            question: "Qui a découvert l'Amérique en 1492 ?",
+                            options: ["Vasco de Gama", "Fernand de Magellan", "Christophe Colomb", "Marco Polo"],
+                            answer: "Christophe Colomb"
+                        },
+                        {
+                            question: "Quelle est la capitale de l'Empire Romain ?",
+                            options: ["Athènes", "Alexandrie", "Rome", "Constantinople"],
+                            answer: "Rome"
+                        }
+                    ],
+                    "moyen": [
+                        {
+                            question: "Quelle civilisation a construit les pyramides de Gizeh ?",
+                            options: ["Romaine", "Grecque", "Égyptienne", "Mésopotamienne"],
+                            answer: "Égyptienne"
+                        },
+                        {
+                            question: "Quel était le surnom de Jeanne d'Arc ?",
+                            options: ["La Pucelle d'Orléans", "La Dame de fer", "La Reine Margot", "La Louve de France"],
+                            answer: "La Pucelle d'Orléans"
+                        },
+                        {
+                            question: "Quel traité a mis fin à la Première Guerre Mondiale ?",
+                            options: ["Traité de Paris", "Traité de Tordesillas", "Traité de Versailles", "Traité de Rome"],
+                            answer: "Traité de Versailles"
+                        }
+                    ],
+                    "difficile": [
+                        {
+                            question: "Qui était le premier empereur romain ?",
+                            options: ["Jules César", "Néron", "Auguste", "Hadrien"],
+                            answer: "Auguste"
+                        },
+                        {
+                            question: "Quel philosophe grec est le maître d'Alexandre le Grand ?",
+                            options: ["Socrate", "Platon", "Aristote", "Héraclite"],
+                            answer: "Aristote"
+                        },
+                        {
+                            question: "Quelle bataille est considérée comme le tournant de la Seconde Guerre Mondiale sur le front de l'Est ?",
+                            options: ["Bataille de Moscou", "Bataille de Koursk", "Bataille de Stalingrad", "Siège de Léningrad"],
+                            answer: "Bataille de Stalingrad"
+                        }
+                    ]
+                },
+                "Géographie": {
+                    "facile": [
+                        {
+                            question: "Quel est le plus grand océan du monde ?",
+                            options: ["Atlantique", "Indien", "Arctique", "Pacifique"],
+                            answer: "Pacifique"
+                        },
+                        {
+                            question: "Quel est le plus haut sommet du monde ?",
+                            options: ["Mont Blanc", "K2", "Mont Everest", "Kilimandjaro"],
+                            answer: "Mont Everest"
+                        },
+                        {
+                            question: "Quel fleuve traverse l'Égypte ?",
+                            options: ["L'Amazone", "Le Mississippi", "Le Nil", "Le Gange"],
+                            answer: "Le Nil"
+                        }
+                    ],
+                    "moyen": [
+                        {
+                            question: "Quel pays est aussi un continent ?",
+                            options: ["Brésil", "Australie", "Canada", "Chine"],
+                            answer: "Australie"
+                        },
+                        {
+                            question: "Quelle est la capitale du Canada ?",
+                            options: ["Toronto", "Vancouver", "Montréal", "Ottawa"],
+                            answer: "Ottawa"
+                        },
+                        {
+                            question: "Quel désert est le plus grand du monde ?",
+                            options: ["Désert de Gobi", "Désert d'Arabie", "Sahara", "Désert Antarctique"],
+                            answer: "Sahara"
+                        }
+                    ],
+                    "difficile": [
+                        {
+                            question: "Quel est le plus grand lac d'eau douce du monde en volume ?",
+                            options: ["Lac Supérieur", "Lac Baïkal", "Lac Victoria", "Lac Tanganyika"],
+                            answer: "Lac Baïkal"
+                        },
+                        {
+                            question: "Quel est le nom du détroit qui sépare l'Europe de l'Afrique ?",
+                            options: ["Détroit de Bering", "Détroit de Magellan", "Détroit de Gibraltar", "Détroit de Malacca"],
+                            answer: "Détroit de Gibraltar"
+                        },
+                        {
+                            question: "Quelle chaîne de montagnes traverse l'Amérique du Sud ?",
+                            options: ["Les Rocheuses", "L'Himalaya", "Les Andes", "Les Alpes"],
+                            answer: "Les Andes"
+                        }
+                    ]
+                },
+                "Technologie": {
+                    "facile": [
+                        {
+                            question: "Quel est le 'cerveau' d'un ordinateur ?",
+                            options: ["RAM", "Disque dur", "Processeur (CPU)", "Carte graphique"],
+                            answer: "Processeur (CPU)"
+                        },
+                        {
+                            question: "Quel terme désigne un programme malveillant ?",
+                            options: ["Un cookie", "Un antivirus", "Un virus", "Un firewall"],
+                            answer: "Un virus"
+                        },
+                        {
+                            question: "Quel est le créateur de Facebook ?",
+                            options: ["Bill Gates", "Steve Jobs", "Mark Zuckerberg", "Elon Musk"],
+                            answer: "Mark Zuckerberg"
+                        }
+                    ],
+                    "moyen": [
+                        {
+                            question: "Qu'est-ce que l'IoT ?",
+                            options: ["Internet des Objets", "Intranet des Opérateurs Techniques", "Interface Orientée Utilisateur", "Intelligence Opérationnelle Tactique"],
+                            answer: "Internet des Objets"
+                        },
+                        {
+                            question: "Quel est le nom du protocole utilisé pour envoyer des emails ?",
+                            options: ["HTTP", "FTP", "SMTP", "TCP"],
+                            answer: "SMTP"
+                        },
+                        {
+                            question: "Qu'est-ce qu'une blockchain ?",
+                            options: ["Une base de données centralisée", "Un réseau social décentralisé", "Une technologie de stockage de données distribuée et sécurisée", "Un type de processeur"],
+                            answer: "Une technologie de stockage de données distribuée et sécurisée"
+                        }
+                    ],
+                    "difficile": [
+                        {
+                            question: "Quel algorithme de hachage est couramment utilisé pour la sécurité des mots de passe ?",
+                            options: ["MD5", "SHA-1", "SHA-256", "CRC32"],
+                            answer: "SHA-256"
+                        },
+                        {
+                            question: "Qu'est-ce qu'un système d'exploitation en temps réel (RTOS) ?",
+                            options: ["Un OS pour serveurs", "A Un OS pour les applications graphiques", "Un OS qui garantit une réponse à une contrainte temporelle dans un délai spécifié", "Un OS optimisé pour les jeux"],
+                            answer: "Un OS qui garantit une réponse à une contrainte temporelle dans un délai spécifié"
+                        },
+                        {
+                            question: "Quel est le principe de fonctionnement du 'quantum annealing' ?",
+                            options: ["Un algorithme de tri quantique", "Une méthode d'optimisation basée sur les principes de la mécanique quantique", "Une technique de cryptographie quantique", "Un type de résonance magnétique"],
+                            answer: "Une méthode d'optimisation basée sur les principes de la mécanique quantique"
+                        }
+                    ]
+                },
+                "Art et Littérature": {
+                    "facile": [
+                        {
+                            question: "Qui a écrit 'Roméo et Juliette' ?",
+                            options: ["Charles Dickens", "William Shakespeare", "Victor Hugo", "Jane Austen"],
+                            answer: "William Shakespeare"
+                        },
+                        {
+                            question: "Quelle couleur primaire n'est pas utilisée dans le drapeau français ?",
+                            options: ["Bleu", "Blanc", "Rouge", "Vert"],
+                            answer: "Vert"
+                        },
+                        {
+                            question: "Quel célèbre détective réside au 221B Baker Street ?",
+                            options: ["Hercule Poirot", "Sherlock Holmes", "Miss Marple", "Auguste Dupin"],
+                            answer: "Sherlock Holmes"
+                        }
+                    ],
+                    "moyen": [
+                        {
+                            question: "Quel mouvement artistique est associé à des peintres comme Claude Monet et Pierre-Auguste Renoir ?",
+                            options: ["Cubisme", "Surréalisme", "Impressionnisme", "Expressionnisme"],
+                            answer: "Impressionnisme"
+                        },
+                        {
+                            question: "Qui est l'auteur de 'Les Misérables' ?",
+                            options: ["Alexandre Dumas", "Émile Zola", "Gustave Flaubert", "Victor Hugo"],
+                            answer: "Victor Hugo"
+                        },
+                        {
+                            question: "Quelle sculpture de Michel-Ange représente un berger adolescent ?",
+                            options: ["La Pietà", "Moïse", "David", "Le Jugement dernier"],
+                            answer: "David"
+                        }
+                    ],
+                    "difficile": [
+                        {
+                            question: "Quel poète a écrit 'Les Fleurs du Mal' ?",
+                            options: ["Arthur Rimbaud", "Paul Verlaine", "Charles Baudelaire", "Stéphane Mallarmé"],
+                            answer: "Charles Baudelaire"
+                        },
+                        {
+                            question: "Quel genre littéraire est souvent exploré par Franz Kafka ?",
+                            options: ["Réalisme magique", "Absurde et fantastique", "Science-fiction", "Roman historique"],
+                            answer: "Absurde et fantastique"
+                        },
+                        {
+                            question: "Quel artiste est célèbre pour ses 'Nymphéas' ?",
+                            options: ["Vincent van Gogh", "Paul Cézanne", "Claude Monet", "Edgar Degas"],
+                            answer: "Claude Monet"
+                        }
+                    ]
+                },
+                "Musique": {
+                    "facile": [
+                        {
+                            question: "Quel instrument de musique a un clavier et des marteaux qui frappent des cordes ?",
+                            options: ["Guitare", "Violon", "Batterie", "Piano"],
+                            answer: "Piano"
+                        },
+                        {
+                            question: "Quel groupe a chanté 'Bohemian Rhapsody' ?",
+                            options: ["The Beatles", "Led Zeppelin", "Queen", "Pink Floyd"],
+                            answer: "Queen"
+                        },
+                        {
+                            question: "Quelle est la note la plus haute dans une gamme de DO majeur ?",
+                            options: ["Sol", "La", "Si", "Do (octave supérieure)"],
+                            answer: "Do (octave supérieure)"
+                        }
+                    ],
+                    "moyen": [
+                        {
+                            question: "Quel compositeur est souvent associé à l'ère Baroque ?",
+                            options: ["Wolfgang Amadeus Mozart", "Ludwig van Beethoven", "Johann Sebastian Bach", "Frédéric Chopin"],
+                            answer: "Johann Sebastian Bach"
+                        },
+                        {
+                            question: "Qu'est-ce qu'un tempo 'Allegro' indique en musique ?",
+                            options: ["Très lent", "Modéré", "Rapide et joyeux", "Lent et triste"],
+                            answer: "Rapide et joyeux"
+                        },
+                        {
+                            question: "Quel genre musical a émergé à la Nouvelle-Orléans au début du XXe siècle ?",
+                            options: ["Blues", "Rock and Roll", "Jazz", "Country"],
+                            answer: "Jazz"
+                        }
+                    ],
+                    "difficile": [
+                        {
+                            question: "Quel compositeur a écrit 'Les Quatre Saisons' ?",
+                            options: ["Antonio Vivaldi", "Georg Friedrich Haendel", "Joseph Haydn", "Franz Liszt"],
+                            answer: "Antonio Vivaldi"
+                        },
+                        {
+                            question: "Qu'est-ce qu'un 'mode phrygien' en théorie musicale ?",
+                            options: ["Un type d'accord", "Une échelle musicale", "Un tempo", "Un genre musical"],
+                            answer: "Une échelle musicale"
+                        },
+                        {
+                            question: "Quel est le nom du compositeur russe célèbre pour 'Le Lac des Cygnes' et 'Casse-Noisette' ?",
+                            options: ["Igor Stravinsky", "Sergueï Rachmaninov", "Piotr Ilitch Tchaïkovski", "Dmitri Chostakovitch"],
+                            answer: "Piotr Ilitch Tchaïkovski"
+                        }
+                    ]
+                },
+                "Cinéma": {
+                    "facile": [
+                        {
+                            question: "Quel réalisateur est connu pour des films comme 'Pulp Fiction' et 'Kill Bill' ?",
+                            options: ["Steven Spielberg", "Quentin Tarantino", "Martin Scorsese", "Christopher Nolan"],
+                            answer: "Quentin Tarantino"
+                        },
+                        {
+                            question: "Quel est le nom de l'acteur qui joue Iron Man dans l'univers Marvel ?",
+                            options: ["Chris Evans", "Mark Ruffalo", "Robert Downey Jr.", "Chris Hemsworth"],
+                            answer: "Robert Downey Jr."
+                        },
+                        {
+                            question: "Quel est le nom du bateau dans le film 'Titanic' ?",
+                            options: ["Queen Mary", "Britannic", "Lusitania", "Titanic"],
+                            answer: "Titanic"
+                        }
+                    ],
+                    "moyen": [
+                        {
+                            question: "Qui a réalisé le film 'Inception' ?",
+                            options: ["James Cameron", "Denis Villeneuve", "Christopher Nolan", "Ridley Scott"],
+                            answer: "Christopher Nolan"
+                        },
+                        {
+                            question: "Quel film a remporté le premier Oscar du meilleur film en 1929 ?",
+                            options: ["Les Ailes", "Le Chanteur de Jazz", "Metropolis", "L'Aurore"],
+                            answer: "Les Ailes"
+                        },
+                        {
+                            question: "Quel acteur est connu pour avoir joué Rocky Balboa et Rambo ?",
+                            options: ["Arnold Schwarzenegger", "Bruce Willis", "Sylvester Stallone", "Jean-Claude Van Damme"],
+                            answer: "Sylvester Stallone"
+                        }
+                    ],
+                    "difficile": [
+                        {
+                            question: "Quel film est célèbre pour la réplique 'Rosebud' ?",
+                            options: ["Casablanca", "Le Parrain", "Citizen Kane", "Autant en emporte le vent"],
+                            answer: "Citizen Kane"
+                        },
+                        {
+                            question: "Qui est le compositeur des bandes originales de nombreux films d'Alfred Hitchcock ?",
+                            options: ["Ennio Morricone", "Bernard Herrmann", "John Williams", "Hans Zimmer"],
+                            answer: "Bernard Herrmann"
+                        },
+                        {
+                            question: "Quel est le titre du premier film muet à avoir eu une bande-son synchronisée ?",
+                            options: ["Le Dictateur", "Le Chanteur de Jazz", "Metropolis", "Naissance d'une nation"],
+                            answer: "Le Chanteur de Jazz"
+                        }
+                    ]
+                },
+                "Sport": {
+                    "facile": [
+                        {
+                            question: "Combien de joueurs composent une équipe de football sur le terrain ?",
+                            options: ["9", "10", "11", "12"],
+                            answer: "11"
+                        },
+                        {
+                            question: "Quel sport utilise des raquettes et un volant ?",
+                            options: ["Tennis", "Squash", "Badminton", "Tennis de table"],
+                            answer: "Badminton"
+                        },
+                        {
+                            question: "Dans quel sport peut-on faire un 'home run' ?",
+                            options: ["Basketball", "Football Américain", "Baseball", "Hockey sur glace"],
+                            answer: "Baseball"
+                        }
+                    ],
+                    "moyen": [
+                        {
+                            question: "Quel pays a remporté le plus de Coupes du Monde de Football ?",
+                            options: ["Allemagne", "Italie", "Argentine", "Brésil"],
+                            answer: "Brésil"
+                        },
+                        {
+                            question: "Quel est le nom de l'épreuve combinée en athlétisme comprenant 10 disciplines ?",
+                            options: ["Heptathlon", "Décathlon", "Pentathlon", "Triathlon"],
+                            answer: "Décathlon"
+                        },
+                        {
+                            question: "Combien de points vaut un essai transformé au rugby ?",
+                            options: ["5 points", "7 points", "3 points", "6 points"],
+                            answer: "7 points"
+                        }
+                    ],
+                    "difficile": [
+                        {
+                            question: "Quel est le seul joueur de tennis à avoir remporté les quatre tournois du Grand Chelem sur trois surfaces différentes ?",
+                            options: ["Roger Federer", "Rafael Nadal", "Novak Djokovic", "Rod Laver"],
+                            answer: "Rafael Nadal"
+                        },
+                        {
+                            question: "Quel est le record du monde actuel du 100 mètres hommes ?",
+                            options: ["9.58s", "9.69s", "9.72s", "9.77s"],
+                            answer: "9.58s" // Usain Bolt
+                        },
+                        {
+                            question: "Quel athlète est surnommé 'La Flèche' en cyclisme ?",
+                            options: ["Eddy Merckx", "Peter Sagan", "Julian Alaphilippe", "Mark Cavendish"],
+                            answer: "Julian Alaphilippe"
+                        }
+                    ]
+                },
+                "Cuisine": {
+                    "facile": [
+                        {
+                            question: "Quel est le nom du plat italien composé de pâte, de sauce tomate et de fromage ?",
+                            options: ["Tacos", "Sushi", "Pizza", "Burger"],
+                            answer: "Pizza"
+                        },
+                        {
+                            question: "Quel est le principal ingrédient du guacamole ?",
+                            options: ["Tomate", "Oignon", "Avocat", "Citron vert"],
+                            answer: "Avocat"
+                        },
+                        {
+                            question: "Quel fruit est connu pour être un 'agrume' ?",
+                            options: ["Pomme", "Banane", "Orange", "Raisin"],
+                            answer: "Orange"
+                        }
+                    ],
+                    "moyen": [
+                        {
+                            question: "Quel est le nom de la sauce française à base de beurre, de jaunes d'œufs et de jus de citron, souvent servie avec des œufs Bénédicte ?",
+                            options: ["Béchamel", "Mayonnaise", "Hollandaise", "Vinaigrette"],
+                            answer: "Hollandaise"
+                        },
+                        {
+                            question: "Quel est le plat national de l'Espagne ?",
+                            options: ["Tapas", "Paella", "Gazpacho", "Tortilla"],
+                            answer: "Paella"
+                        },
+                        {
+                            question: "Qu'est-ce que le 'tempérage' du chocolat ?",
+                            options: ["Le faire fondre à feu doux", "Le mélanger avec de la crème", "Un processus de chauffage et de refroidissement pour le rendre brillant et croquant", "Le congeler rapidement"],
+                            answer: "Un processus de chauffage et de refroidissement pour le rendre brillant et croquant"
+                        }
+                    ],
+                    "difficile": [
+                        {
+                            question: "Quel type de cuisine est le 'Kimchi' un plat de base ?",
+                            options: ["Japonaise", "Chinoise", "Coréenne", "Vietnamienne"],
+                            answer: "Coréenne"
+                        },
+                        {
+                            question: "Qu'est-ce que la 'mise en place' en cuisine ?",
+                            options: ["La présentation finale d'un plat", "Le processus de découpe de la viande", "La préparation et l'organisation de tous les ingrédients et ustensiles avant de cuisiner", "La dégustation du chef"],
+                            answer: "La préparation et l'organisation de tous les ingrédients et ustensiles avant de cuisiner"
+                        },
+                        {
+                            question: "Quel est le nom de la levure utilisée pour faire le pain et la bière ?",
+                            options: ["Lactobacillus", "Saccharomyces cerevisiae", "Aspergillus", "Penicillium"],
+                            answer: "Saccharomyces cerevisiae"
+                        }
+                    ]
+                }
+            };
+            
+            // État global du quiz
+            let selectedCategory = null;
+            let selectedDifficulty = null;
+            let currentQuestions = []; 
+            let currentQuestionIndex = 0;
+            let score = 0;
+            let selectedOption = null;
+            let quizActive = true; 
+
+            // --- Logique du Mode Sombre/Clair ---
+            function updateThemeToggleIcon(isDarkMode) {
+                document.getElementById('sun-icon').classList.toggle('hidden', !isDarkMode);
+                document.getElementById('moon-icon').classList.toggle('hidden', isDarkMode);
+            }
+
+            function applyTheme(theme) {
+                htmlElement.setAttribute('data-theme', theme);
+                localStorage.setItem('quiz-theme', theme); // Sauvegarde la préférence pour le quiz
+                updateThemeToggleIcon(theme === 'dark');
+            }
+
+            // Initialisation du thème au chargement de la page
+            const savedTheme = localStorage.getItem('quiz-theme');
+            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+
+            if (savedTheme) {
+                applyTheme(savedTheme);
+            } else if (prefersDark) {
+                applyTheme('dark');
+            } else {
+                applyTheme('light');
+            }
+
+            themeToggle.addEventListener('click', () => {
+                const currentTheme = htmlElement.getAttribute('data-theme');
+                applyTheme(currentTheme === 'dark' ? 'light' : 'dark');
+            });
+            // --- Fin Logique du Mode Sombre/Clair ---
+
+            // --- Logique de sélection de catégorie ---
+            function showCategorySelectionScreen() {
+                quizScreen.classList.add('hidden');
+                scoreScreen.classList.add('hidden');
+                difficultySelectionScreen.classList.add('hidden'); // Cacher la difficulté
+                categorySelectionScreen.classList.remove('hidden');
+
+                // Gérer l'animation d'apparition du screen
+                categorySelectionScreen.style.opacity = '0';
+                categorySelectionScreen.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    categorySelectionScreen.style.opacity = '1';
+                    categorySelectionScreen.style.transform = 'translateY(0)';
+                }, 100);
+
+                categoryGrid.innerHTML = ''; 
+                selectedCategory = null; // Réinitialiser la sélection de catégorie
+                selectDifficultyButton.disabled = true; // Désactiver le bouton
+
+                Object.keys(allQuestions).forEach(categoryName => {
+                    const categoryCard = document.createElement('a');
+                    categoryCard.href = '#';
+                    categoryCard.classList.add('category-card');
+                    categoryCard.dataset.category = categoryName;
+
+                    let iconClass = '';
+                    switch (categoryName) {
+                        case 'Développement Web': iconClass = 'ph-fill ph-code'; break;
+                        case 'Science': iconClass = 'ph-fill ph-atom'; break;
+                        case 'Histoire': iconClass = 'ph-fill ph-book-open'; break;
+                        case 'Géographie': iconClass = 'ph-fill ph-globe-hemisphere-west'; break;
+                        case 'Technologie': iconClass = 'ph-fill ph-cpu'; break;
+                        case 'Art et Littérature': iconClass = 'ph-fill ph-feather'; break;
+                        case 'Musique': iconClass = 'ph-fill ph-music-note'; break;
+                        case 'Cinéma': iconClass = 'ph-fill ph-film-strip'; break;
+                        case 'Sport': iconClass = 'ph-fill ph-trophy'; break;
+                        case 'Cuisine': iconClass = 'ph-fill ph-chef-hat'; break;
+                        default: iconClass = 'ph-fill ph-question'; break;
+                    }
+
+                    categoryCard.innerHTML = `
+                        <i class="${iconClass}"></i>
+                        <p>${categoryName}</p>
+                    `;
+
+                    categoryCard.addEventListener('click', (e) => {
+                        e.preventDefault(); 
+                        document.querySelectorAll('.category-card').forEach(btn => btn.classList.remove('selected'));
+                        categoryCard.classList.add('selected');
+                        selectedCategory = categoryName;
+                        selectDifficultyButton.disabled = false; // Activer le bouton
+                    });
+                    categoryGrid.appendChild(categoryCard);
+                });
+            }
+
+            selectDifficultyButton.addEventListener('click', showDifficultySelectionScreen);
+
+            // --- Logique de sélection de difficulté ---
+            function showDifficultySelectionScreen() {
+                if (!selectedCategory) return;
+
+                categorySelectionScreen.classList.add('hidden');
+                difficultySelectionScreen.classList.remove('hidden');
+
+                // Gérer l'animation d'apparition du screen
+                difficultySelectionScreen.style.opacity = '0';
+                difficultySelectionScreen.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    difficultySelectionScreen.style.opacity = '1';
+                    difficultySelectionScreen.style.transform = 'translateY(0)';
+                }, 100);
+
+                difficultyCategoryInfo.textContent = `Difficulté pour : ${selectedCategory}`;
+                difficultyGrid.innerHTML = '';
+                selectedDifficulty = null; // Réinitialiser la sélection de difficulté
+                startQuizButtonFinal.disabled = true; // Désactiver le bouton
+
+                const difficulties = ["facile", "moyen", "difficile"];
+
+                difficulties.forEach(difficulty => {
+                    const difficultyCard = document.createElement('a');
+                    difficultyCard.href = '#';
+                    difficultyCard.classList.add('difficulty-card');
+                    difficultyCard.dataset.difficulty = difficulty;
+
+                    let iconClass = ''; // Icônes pour la difficulté
+                    switch (difficulty) {
+                        case 'facile': iconClass = 'ph-fill ph-smiley'; break;
+                        case 'moyen': iconClass = 'ph-fill ph-brackets-angle'; break;
+                        case 'difficile': iconClass = 'ph-fill ph-brain'; break;
+                        default: iconClass = 'ph-fill ph-question'; break;
+                    }
+
+                    difficultyCard.innerHTML = `
+                        <i class="${iconClass}"></i>
+                        <p>${difficulty.charAt(0).toUpperCase() + difficulty.slice(1)}</p>
+                    `;
+
+                    difficultyCard.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        document.querySelectorAll('.difficulty-card').forEach(btn => btn.classList.remove('selected'));
+                        difficultyCard.classList.add('selected');
+                        selectedDifficulty = difficulty;
+                        startQuizButtonFinal.disabled = false; // Activer le bouton
+                    });
+                    difficultyGrid.appendChild(difficultyCard);
+                });
+            }
+
+            startQuizButtonFinal.addEventListener('click', startQuiz);
+
+            // --- Fin Logique de sélection de difficulté ---
+
+            function startQuiz() {
+                if (!selectedCategory || !selectedDifficulty) {
+                    // console.error("Catégorie ou difficulté non sélectionnée.");
+                    return;
+                }
+
+                currentQuestions = allQuestions[selectedCategory][selectedDifficulty];
+                if (!currentQuestions || currentQuestions.length === 0) {
+                    // console.error("Pas de questions pour cette catégorie/difficulté.");
+                    return;
+                }
+
+                difficultySelectionScreen.classList.add('hidden');
+                quizScreen.classList.remove('hidden');
+
+                // Animer l'apparition du screen du quiz
+                quizScreen.style.opacity = '0';
+                quizScreen.style.transform = 'translateY(20px)';
+                setTimeout(() => {
+                    quizScreen.style.opacity = '1';
+                    quizScreen.style.transform = 'translateY(0)';
+                }, 100);
+
+                currentQuestionIndex = 0;
+                score = 0;
+                loadQuestion();
+            }
+
+
+            function loadQuestion() {
+                quizActive = true;
+                selectedOption = null;
+                submitButton.disabled = true;
+                feedbackMessageElem.style.display = 'none';
+                feedbackMessageElem.className = 'feedback-message'; // Réinitialiser les classes de feedback
+
+                // Animer la disparition de l'ancienne question
+                questionCard.classList.remove('show');
+                
+                setTimeout(() => { // Délai pour l'animation de disparition
+                    const currentQ = currentQuestions[currentQuestionIndex]; 
+                    questionTextElem.textContent = currentQ.question;
+                    optionsContainer.innerHTML = ''; // Nettoyer les anciennes options
+
+                    currentQ.options.forEach(option => {
+                        const button = document.createElement('label');
+                        button.classList.add('option-button');
+                        button.innerHTML = `
+                            <input type="radio" name="answer" value="${option}" />
+                            <span>${option}</span>
+                        `;
+                        button.addEventListener('click', () => selectOption(button, option));
+                        optionsContainer.appendChild(button);
+                    });
+
+                    updateProgressBar();
+                    updateQuestionCounter();
+                    questionCard.classList.add('show'); // Animer l'apparition de la nouvelle question
+                }, 300); // Temps correspondant à la durée de l'animation CSS (0.3s pour la transition)
+            }
+
+            function selectOption(button, option) {
+                if (!quizActive) return; 
+
+                document.querySelectorAll('.option-button').forEach(btn => {
+                    btn.classList.remove('selected');
+                });
+
+                button.classList.add('selected');
+                selectedOption = option;
+                submitButton.disabled = false;
+            }
+
+            function submitAnswer() {
+                if (!selectedOption || !quizActive) return;
+
+                quizActive = false; 
+                const currentQ = currentQuestions[currentQuestionIndex]; 
+                let isCorrect = false;
+
+                document.querySelectorAll('.option-button').forEach(button => {
+                    const optionValue = button.querySelector('span').textContent;
+
+                    if (optionValue === currentQ.answer) {
+                        button.classList.add('correct'); 
+                        isCorrect = (selectedOption === optionValue); 
+                    } else if (optionValue === selectedOption) {
+                        button.classList.add('incorrect'); 
+                    }
+                });
+
+                if (isCorrect) {
+                    score++;
+                    feedbackMessageElem.textContent = "Correct ! 🎉";
+                    feedbackMessageElem.classList.add('correct');
+                } else {
+                    feedbackMessageElem.textContent = "Incorrect... 🤔";
+                    feedbackMessageElem.classList.add('incorrect');
+                }
+                feedbackMessageElem.style.display = 'block';
+                submitButton.disabled = true; 
+
+                setTimeout(() => {
+                    currentQuestionIndex++;
+                    if (currentQuestionIndex < currentQuestions.length) { 
+                        loadQuestion();
+                    } else {
+                        showResults();
+                    }
+                }, 2000); 
+            }
+
+            function updateProgressBar() {
+                const progress = (currentQuestionIndex / currentQuestions.length) * 100; 
+                progressBar.style.width = `${progress}%`;
+            }
+
+            function updateQuestionCounter() {
+                questionCounterElem.textContent = `Question ${currentQuestionIndex + 1} / ${currentQuestions.length}`; 
+            }
+
+            function showResults() {
+                quizScreen.classList.add('hidden'); 
+                scoreScreen.classList.remove('hidden'); 
+                finalScoreElem.textContent = score;
+                totalQuestionsScoreElem.textContent = currentQuestions.length; 
+
+                scoreScreen.style.opacity = '0';
+                scoreScreen.style.transform = 'scale(0.95)';
+                setTimeout(() => {
+                    scoreScreen.style.opacity = '1';
+                    scoreScreen.style.transform = 'scale(1)';
+                }, 100);
+            }
+
+            function restartQuiz() {
+                showCategorySelectionScreen();
+            }
+
+            // Événements
+            submitButton.addEventListener('click', submitAnswer);
+            restartQuizButton.addEventListener('click', restartQuiz);
+            
+
+            // Initialisation de l'application : montrer l'écran de sélection de catégorie
+            showCategorySelectionScreen();
+        });
+    </script>
+</body>
+</html>
